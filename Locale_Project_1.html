@@ -147,13 +147,6 @@
       .section-resizer { display: none !important; }
       #seat-map.editing .zone-name { cursor: default; touch-action: auto; }
     }
-    @media (max-width: 1100px) {
-      .room { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; min-height: 0; }
-      .zone-a, .zone-b, .zone-c, .zone-d, .zone-e { grid-column: auto; grid-row: auto; }
-      .zone { width: max-content; max-width: 100%; }
-      .zone-seats { max-width: 100%; overflow-x: auto; }
-      .booking-card, .reservation-list { width: 100%; }
-    }
     @media (max-width: 560px) {
       .page { width: min(100% - 24px, 1600px); padding-top: 18px; }
       .topbar { margin-bottom: 23px; }
