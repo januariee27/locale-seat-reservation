@@ -230,7 +230,7 @@
     <div class="columns">
       <section class="card booking-card" aria-labelledby="booking-title">
         <h2 id="booking-title">Make a reservation</h2>
-        <p>Enter your name and the number of chairs you need. Available chairs are assigned automatically.</p>
+        <p>Enter your name and group size. Your chairs will be kept together in one row and section.</p>
         <form id="booking-form">
           <div class="field"><label for="guest-name">Your name</label><input id="guest-name" name="name" type="text" maxlength="60" autocomplete="name" placeholder="e.g. Alex Santos" required></div>
           <div class="field"><label for="seat-quantity">Number of chairs</label><input id="seat-quantity" name="quantity" type="number" min="1" max="10" value="1" inputmode="numeric" required></div>
@@ -806,20 +806,27 @@
         const priority = new Map(getSeatOrder().map((chair, index) => [chair.number, index]));
         const candidates = [];
         let sectionStart = 1;
-        for (const section of state.sections) {
+        state.sections.forEach((section, sectionIndex) => {
           for (let row = 0; row < section.rows; row++) {
             for (let column = 0; column <= section.columns - quantity; column++) {
               const firstPosition = sectionStart + row * section.columns + column;
               const group = Array.from({ length: quantity }, (_, offset) =>
                 state.chairs.find((chair) => chair.position === firstPosition + offset)
               );
-              if (group.length === quantity) candidates.push(group);
+              if (group.length === quantity) {
+                const split = Math.ceil(section.rows * section.columns / 2);
+                const inFrontHalf = firstPosition + quantity - 1 <= sectionStart + split - 1;
+                candidates.push({ group, sectionIndex, inFrontHalf, firstPosition });
+              }
             }
           }
           sectionStart += section.rows * section.columns;
-        }
-        candidates.sort((a, b) => priority.get(a[0].number) - priority.get(b[0].number));
-        return candidates.find((group) => group.every((chair) => chair && chair.status === "available")) || null;
+        });
+        candidates.sort((a, b) => Number(b.inFrontHalf) - Number(a.inFrontHalf) ||
+          a.sectionIndex - b.sectionIndex ||
+          priority.get(a.group[0].number) - priority.get(b.group[0].number) ||
+          a.firstPosition - b.firstPosition);
+        return candidates.find(({ group }) => group.every((chair) => chair && chair.status === "available"))?.group || null;
       }
 
       el("booking-form").addEventListener("submit", (event) => {
