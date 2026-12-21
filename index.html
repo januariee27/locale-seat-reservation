@@ -112,6 +112,10 @@
     .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)) auto; gap: 10px; align-items: end; }
     .admin-grid .field { margin: 0; }
     .admin-grid .field input { min-height: 38px; }
+    .bulk-lock-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 16px; }
+    .bulk-lock-form .field { margin: 0; }
+    .bulk-lock-form .save-button { min-height: 41px; }
+    .bulk-lock-help { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .section-layout { grid-column: 1 / -1; }
     .section-layout-title { margin: 0 0 8px; color: #4f594e; font-size: 12px; font-weight: 650; }
     .section-controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -191,6 +195,8 @@
       .map-note { align-items: start; flex-direction: column; gap: 4px; font-size: 10px; }
       .admin-panel { padding: 16px; }
       .admin-grid { gap: 9px; }
+      .bulk-lock-form { grid-template-columns: 1fr; }
+      .bulk-lock-form .save-button { width: 100%; }
       .section-controls { grid-template-columns: 1fr; }
       .admin-grid .field input { min-height: 39px; }
       .reservation-list { padding: 16px; }
@@ -292,6 +298,14 @@
         </div>
         <button class="save-button" type="submit">Save layout</button>
       </form>
+      <form class="bulk-lock-form" id="bulk-lock-form">
+        <div class="field">
+          <label for="chair-command">Lock or unlock chairs</label>
+          <input id="chair-command" type="text" maxlength="100" placeholder="Lock chairs 1-5" autocomplete="off" required>
+        </div>
+        <button class="save-button" type="submit">Apply command</button>
+      </form>
+      <p class="bulk-lock-help">You can also enter ranges or individual chairs, such as “Unlock chairs 1-5, 8”. Reserved chairs cannot be changed.</p>
       <p class="admin-help">Total chairs are calculated from each section’s rows × columns (maximum 350). A section can be set to 0 × 0. Layout changes are saved in this browser; the phone view stacks sections automatically. Resizing a box does not reassign its chairs. These draft admin controls are not password-protected.</p>
     </section>
 
@@ -889,6 +903,63 @@
         render();
         showToast(`Chair ${number} ${chair.status === "locked" ? "locked" : "unlocked"}.`);
       }
+
+      function parseChairCommand(command) {
+        const match = command.trim().match(/^(lock|unlock)\s+chairs?\s+(.+)$/i);
+        if (!match) return null;
+
+        const operation = match[1].toLowerCase();
+        const ranges = match[2].split(",");
+        const numbers = new Set();
+        for (const range of ranges) {
+          const parts = range.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+          if (!parts) return null;
+          const start = Number(parts[1]);
+          const end = parts[2] ? Number(parts[2]) : start;
+          if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start || end > state.capacity) return null;
+          for (let number = start; number <= end; number++) numbers.add(number);
+        }
+        return { operation, numbers: Array.from(numbers) };
+      }
+
+      el("bulk-lock-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!adminAuthenticated || !el("admin-panel").classList.contains("open")) {
+          showToast("Open Admin settings before changing chair locks.", true);
+          return;
+        }
+        const command = parseChairCommand(el("chair-command").value);
+        if (!command) {
+          showToast(`Enter a command like “Lock chairs 1-5”. Chair numbers must be between 1 and ${state.capacity}.`, true);
+          el("chair-command").focus();
+          return;
+        }
+
+        const chairs = command.numbers.map((number) => state.chairs.find((chair) => chair.number === number));
+        if (chairs.some((chair) => !chair || chair.status === "reserved")) {
+          showToast("The command includes a reserved or unavailable chair. No chairs were changed.", true);
+          return;
+        }
+
+        const nextStatus = command.operation === "lock" ? "locked" : "available";
+        const changed = chairs.filter((chair) => chair.status !== nextStatus);
+        if (changed.length === 0) {
+          showToast(`All ${chairs.length} requested chair${chairs.length === 1 ? " is" : "s are"} already ${command.operation === "lock" ? "locked" : "unlocked"}.`);
+          return;
+        }
+
+        const previousStatuses = changed.map((chair) => chair.status);
+        changed.forEach((chair) => { chair.status = nextStatus; });
+        if (!saveState()) {
+          changed.forEach((chair, index) => { chair.status = previousStatuses[index]; });
+          render();
+          return;
+        }
+        render();
+        el("chair-command").value = "";
+        showToast(`${changed.length} chair${changed.length === 1 ? "" : "s"} ${command.operation === "lock" ? "locked" : "unlocked"}.`);
+        el("chair-command").focus();
+      });
 
       function getChairLocation(number, sections) {
         let start = 1;
