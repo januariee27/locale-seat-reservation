@@ -126,6 +126,8 @@
     .admin-help { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .reservation-list { width: 100%; margin-top: 18px; padding: 18px 20px; }
     .reservation-list h2 { margin: 0 0 12px; font-size: 14px; }
+    .reservation-search { max-width: 420px; margin-bottom: 14px; }
+    .reservation-search[hidden] { display: none; }
     .reservation-list ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
     .reservation-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #eef0ec; padding-top: 9px; color: #53604f; font-size: 12px; }
     .reservation-list li:first-child { border-top: 0; padding-top: 0; }
@@ -243,7 +245,7 @@
         <div class="card-head">
           <div>
             <h2 id="map-title">Your seating layout</h2>
-            <p>Fill Section A from the front to the middle first, then continue through the next sections in order.</p>
+            <p>Fill the front half of each section from A to E first, then continue with the back halves.</p>
           </div>
           <div class="legend" aria-label="Seat legend">
             <span class="legend-item"><i class="legend-chip" aria-hidden="true"></i> Available</span>
@@ -254,7 +256,7 @@
         <div class="map-wrap">
           <div class="stage"><span class="stage-line"></span> FRONT / STAGE <span class="stage-line"></span></div>
           <div class="room" id="seat-map" aria-label="Numbered seat map"></div>
-          <div class="map-note"><strong>Section A front to middle first, then the next section</strong><span>Ask an admin to lock or unlock a chair.</span></div>
+          <div class="map-note"><strong>Front halves of Sections A–E first, then back halves</strong><span>Ask an admin to lock or unlock a chair.</span></div>
         </div>
       </section>
 
@@ -279,6 +281,10 @@
 
     <section class="card reservation-list view-panel" id="panel-reservations" role="tabpanel" aria-labelledby="tab-reservations" hidden>
       <h2 id="reservation-title">Recent reservations</h2>
+      <label class="field reservation-search" id="reservation-search-wrapper" for="reservation-search" hidden>
+        <span>Search reservations by name</span>
+        <input id="reservation-search" type="search" placeholder="Enter a name" autocomplete="off">
+      </label>
       <ul id="reservation-list"><li class="empty-state">No reservations yet. Your first booking will appear here.</li></ul>
     </section>
     <p class="footer-note">Demo version · Data is saved in this browser only. It is not connected to a shared online database.</p>
@@ -451,20 +457,7 @@
       }
 
       function getSeatOrder() {
-        // Each section's first half is its front block. Finish those seats in
-        // section order before assigning the back half of each section.
-        const ordered = state.chairs.slice().sort((a, b) => a.position - b.position);
-        const front = [];
-        const back = [];
-        let start = 0;
-        state.sections.forEach((section) => {
-          const count = section.rows * section.columns;
-          const split = Math.ceil(count / 2);
-          front.push(...ordered.slice(start, start + split));
-          back.push(...ordered.slice(start + split, start + count));
-          start += count;
-        });
-        return [...front, ...back];
+        return state.chairs.slice().sort((a, b) => a.position - b.position);
       }
 
       function renderMap() {
@@ -738,14 +731,25 @@
       function renderReservations() {
         const list = el("reservation-list");
         list.replaceChildren();
-        if (state.reservations.length === 0) {
+        const isAdmin = adminAuthenticated && el("admin-panel").classList.contains("open");
+        const searchWrapper = el("reservation-search-wrapper");
+        searchWrapper.hidden = !isAdmin;
+        const query = isAdmin ? el("reservation-search").value.trim().toLocaleLowerCase() : "";
+        const matchingReservations = state.reservations
+          .slice()
+          .reverse()
+          .filter((reservation) => !query || reservation.name.toLocaleLowerCase().includes(query));
+        const visibleReservations = query ? matchingReservations : matchingReservations.slice(0, 8);
+        if (visibleReservations.length === 0) {
           const empty = document.createElement("li");
           empty.className = "empty-state";
-          empty.textContent = "No reservations yet. Your first booking will appear here.";
+          empty.textContent = state.reservations.length === 0
+            ? "No reservations yet. Your first booking will appear here."
+            : `No reservations match "${el("reservation-search").value.trim()}".`;
           list.append(empty);
           return;
         }
-        state.reservations.slice().reverse().slice(0, 8).forEach((reservation) => {
+        visibleReservations.forEach((reservation) => {
           const item = document.createElement("li");
           const name = document.createElement("strong");
           name.textContent = reservation.name;
@@ -808,7 +812,7 @@
         state.sections.forEach((section, sectionIndex) => {
           const sectionCapacity = section.rows * section.columns;
           if (section.columns >= quantity) {
-            const frontCount = Math.ceil(sectionCapacity / 2);
+            const frontRows = Math.ceil(section.rows / 2);
             for (let row = 0; row < section.rows; row++) {
               const rowStart = firstPosition + row * section.columns;
               for (let column = 0; column <= section.columns - quantity; column++) {
@@ -822,7 +826,7 @@
                   sectionIndex,
                   row,
                   column,
-                  inFrontHalf: blockStart + quantity - 1 < firstPosition + frontCount
+                  inFrontHalf: row < frontRows
                 });
               }
             }
@@ -884,7 +888,10 @@
         el("seat-map").classList.toggle("editing", open);
         renderMap();
         renderReservations();
+        if (!open) el("reservation-search").value = "";
       });
+
+      el("reservation-search").addEventListener("input", renderReservations);
 
       document.querySelectorAll(".view-tab").forEach((tab) => {
         tab.addEventListener("click", () => {
