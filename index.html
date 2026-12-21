@@ -803,29 +803,35 @@
       }
 
       function findAdjacentSeats(quantity) {
-        const priority = new Map(getSeatOrder().map((chair, index) => [chair.number, index]));
         const candidates = [];
-        let sectionStart = 1;
+        let firstPosition = 1;
         state.sections.forEach((section, sectionIndex) => {
-          for (let row = 0; row < section.rows; row++) {
-            for (let column = 0; column <= section.columns - quantity; column++) {
-              const firstPosition = sectionStart + row * section.columns + column;
-              const group = Array.from({ length: quantity }, (_, offset) =>
-                state.chairs.find((chair) => chair.position === firstPosition + offset)
-              );
-              if (group.length === quantity) {
-                const split = Math.ceil(section.rows * section.columns / 2);
-                const inFrontHalf = firstPosition + quantity - 1 <= sectionStart + split - 1;
-                candidates.push({ group, sectionIndex, inFrontHalf, firstPosition });
+          const sectionCapacity = section.rows * section.columns;
+          if (section.columns >= quantity) {
+            const frontCount = Math.ceil(sectionCapacity / 2);
+            for (let row = 0; row < section.rows; row++) {
+              const rowStart = firstPosition + row * section.columns;
+              for (let column = 0; column <= section.columns - quantity; column++) {
+                const blockStart = rowStart + column;
+                const group = Array.from({ length: quantity }, (_, offset) =>
+                  state.chairs.find((chair) => chair.position === blockStart + offset)
+                );
+                if (group.some((chair) => !chair)) continue;
+                candidates.push({
+                  group,
+                  sectionIndex,
+                  row,
+                  column,
+                  inFrontHalf: blockStart + quantity - 1 < firstPosition + frontCount
+                });
               }
             }
           }
-          sectionStart += section.rows * section.columns;
+          firstPosition += sectionCapacity;
         });
         candidates.sort((a, b) => Number(b.inFrontHalf) - Number(a.inFrontHalf) ||
           a.sectionIndex - b.sectionIndex ||
-          priority.get(a.group[0].number) - priority.get(b.group[0].number) ||
-          a.firstPosition - b.firstPosition);
+          a.row - b.row || a.column - b.column);
         return candidates.find(({ group }) => group.every((chair) => chair && chair.status === "available"))?.group || null;
       }
 
