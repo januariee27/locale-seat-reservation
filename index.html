@@ -13,14 +13,14 @@
       --paper: #fff;
       --canvas: #f5f6f2;
       --line: #e5e9e1;
-      --green: #355d45;
-      --green-dark: #284936;
-      --green-soft: #e8f0e9;
-      --amber: #f5ead2;
-      --red: #f7e5e0;
+      --green: #2f6fba;
+      --green-dark: #24558f;
+      --green-soft: #e5f0ff;
+      --amber: #fff1b8;
+      --red: #dcecff;
       --shadow: 0 16px 50px rgba(34, 49, 35, .07);
-      --seat-width: 58px;
-      --seat-height: 54px;
+      --seat-width: clamp(30px, 5vw, 58px);
+      --seat-height: clamp(30px, 4.7vw, 54px);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
@@ -61,14 +61,14 @@
     .card-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .legend { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 1px; color: var(--muted); font-size: 11px; }
     .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-    .legend-chip { width: 11px; height: 11px; border: 1px solid #dfe5dc; border-radius: 4px; background: #fbfcfa; }
-    .legend-chip.taken { border-color: #c9d8ca; background: #e7efe8; }
-    .legend-chip.locked { border-color: #ead9b9; background: #f6ecd9; }
+    .legend-chip { width: 11px; height: 11px; border: 1px solid #c5d7eb; border-radius: 4px; background: #fff; }
+    .legend-chip.taken { border-color: #e7ca61; background: #fff1b8; }
+    .legend-chip.locked { border-color: #91b7e2; background: #dcecff; }
     .map-wrap { padding: 0 20px 17px; }
     .stage { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(78%, 440px); margin: 0 auto 15px; border: 1px solid #e4e9e1; border-radius: 0 0 14px 14px; padding: 9px; background: #f7f8f5; color: #788273; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; }
     .stage-line { width: 18px; height: 1px; background: #cbd4c8; }
     .room { position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, auto)); align-items: start; gap: 12px; min-height: 420px; border: 2px solid #343a34; border-radius: 3px; padding: 8px; background: #fff; }
-    .zone { position: relative; display: flex; flex-direction: column; width: max-content; max-width: 100%; height: auto; min-width: 0; overflow: auto; border: 1.5px solid #cbd5ca; border-radius: 12px; padding: 11px; background: var(--paper); }
+    .zone { position: relative; container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 100%; height: auto; min-width: 0; overflow: hidden; border: 1.5px solid #cbd5ca; border-radius: 12px; padding: 11px; background: var(--paper); --seat-height: clamp(28px, calc(90cqw / var(--seat-columns, 5)), 54px); }
     .zone-a { grid-column: 8 / 11; grid-row: 1 / 3; }
     .zone-b { grid-column: 5 / 8; grid-row: 1 / 3; }
     .zone-c { grid-column: 3 / 5; grid-row: 1; }
@@ -79,13 +79,15 @@
     .section-resizer { display: none !important; }
     #seat-map.editing .zone-name { cursor: grab; user-select: none; touch-action: none; }
     #seat-map.editing .zone.adjusting .zone-name { cursor: grabbing; }
-    .zone-seats { display: grid; flex: 0 0 auto; grid-template-columns: repeat(var(--seat-columns, 5), var(--seat-width)); grid-auto-rows: var(--seat-height); align-content: start; justify-content: start; gap: 8px; overflow: auto; padding: 2px; }
-    .seat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: var(--seat-width); height: var(--seat-height); min-width: var(--seat-width); min-height: var(--seat-height); overflow: hidden; border: 1px solid #c9d7c9; border-bottom: 5px solid #9caf9c; border-radius: 12px 12px 8px 8px; background: #f5f8f3; color: #45634b; font-size: 10px; font-weight: 730; white-space: nowrap; transition: transform .12s, background .12s, border-color .12s; }
+    .zone-seats { display: grid; width: 100%; flex: 0 0 auto; grid-template-columns: repeat(var(--seat-columns, 5), minmax(0, 1fr)); grid-auto-rows: var(--seat-height); align-content: start; gap: clamp(3px, .7vw, 8px); overflow: hidden; padding: 2px; }
+    .seat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: var(--seat-height); min-width: 0; min-height: 0; overflow: hidden; border: 1px solid #c5d7eb; border-bottom: 4px solid #8aa7c5; border-radius: 12px 12px 8px 8px; background: #fff; color: #26415d; font-size: clamp(8px, .7vw, 11px); font-weight: 730; white-space: nowrap; transition: transform .12s, background .12s, border-color .12s; }
     .seat::before { content: ""; width: 24px; height: 9px; border: 2px solid currentColor; border-bottom: 0; border-radius: 8px 8px 2px 2px; opacity: .65; }
     .seat-name { display: block; max-width: 100%; overflow: hidden; padding: 0 3px; font-size: 8px; text-overflow: ellipsis; }
     .seat:hover { transform: translateY(-1px); border-color: #9eb79f; }
-    .seat.reserved { border-color: #bfd2c1; background: #e8f0e9; color: #355d45; }
-    .seat.locked { border-color: #e7d5b3; background: #f6ecd9; color: #886b38; }
+    .seat.reserved { border-color: #e7ca61; background: #fff1b8; color: #69520a; }
+    .seat.locked { border-color: #91b7e2; background: #dcecff; color: #24558f; }
+    #seat-map.editing .seat:not(.reserved) { cursor: grab; }
+    #seat-map.editing .seat.dragging { opacity: .45; }
     .seat:disabled { cursor: default; }
     .seat:disabled:hover { transform: none; }
     .map-note { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px 2px 0; color: var(--muted); font-size: 11px; }
@@ -142,8 +144,8 @@
       .save-button { min-height: 41px; }
       .room { grid-template-columns: 1fr; grid-template-rows: none; }
       .zone-a, .zone-b, .zone-c, .zone-d, .zone-e { grid-column: 1; grid-row: auto; }
-      .zone { width: max-content; max-width: 100%; }
-      .zone-seats { flex: 0 0 auto; overflow: auto; }
+      .zone { width: 100%; max-width: 100%; }
+      .zone-seats { flex: 0 0 auto; overflow: hidden; }
       .section-resizer { display: none !important; }
       #seat-map.editing .zone-name { cursor: default; touch-action: auto; }
     }
@@ -164,8 +166,8 @@
       .map-wrap { padding: 0 10px 13px; }
       .room { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 7px; }
       .zone { width: 100%; max-width: 100%; padding: 8px; }
-      .zone-seats { grid-template-columns: repeat(var(--seat-columns, 5), 52px); grid-auto-rows: 50px; gap: 6px; }
-      .seat { width: 52px; height: 50px; min-width: 52px; min-height: 50px; }
+      .zone-seats { grid-template-columns: repeat(var(--seat-columns, 5), minmax(0, 1fr)); grid-auto-rows: clamp(30px, 12vw, 50px); gap: 5px; }
+      .seat { height: clamp(30px, 12vw, 50px); }
       .view-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
       .view-tab { padding: 10px 7px; }
       .booking-card { padding: 16px; }
@@ -345,7 +347,7 @@
           next.maximum = Math.max(next.minimum, next.maximum);
           next.chairs = next.chairs
             .filter((chair) => chair && Number.isInteger(chair.number) && chair.number > 0 && ["available", "reserved", "locked"].includes(chair.status))
-            .map((chair) => ({ number: chair.number, status: chair.status, name: typeof chair.name === "string" ? chair.name : "" }));
+            .map((chair) => ({ number: chair.number, position: Number.isInteger(chair.position) ? chair.position : chair.number, status: chair.status, name: typeof chair.name === "string" ? chair.name : "" }));
           next.reservations = next.reservations.filter((reservation) => reservation && typeof reservation.name === "string" && Array.isArray(reservation.seats));
           return next;
         } catch (error) {
@@ -423,8 +425,9 @@
         const current = new Map(state.chairs.map((chair) => [chair.number, chair]));
         state.chairs = Array.from({ length: state.capacity }, (_, index) => {
           const number = index + 1;
-          return current.get(number) || { number, status: "available", name: "" };
+          return current.get(number) || { number, position: number, status: "available", name: "" };
         });
+        state.chairs.forEach((chair) => { if (!Number.isInteger(chair.position)) chair.position = chair.number; });
       }
 
       function saveState() {
@@ -450,7 +453,7 @@
       function getSeatOrder() {
         // Each section's first half is its front block. Finish those seats in
         // section order before assigning the back half of each section.
-        const ordered = state.chairs.slice().sort((a, b) => a.number - b.number);
+        const ordered = state.chairs.slice().sort((a, b) => a.position - b.position);
         const front = [];
         const back = [];
         let start = 0;
@@ -488,13 +491,33 @@
           title.title = editing ? `Drag to move Section ${section.id}` : "";
           const seatArea = document.createElement("div");
           seatArea.className = "zone-seats";
-          const zoneSeats = state.chairs.slice().sort((a, b) => a.number - b.number).slice(start, start + count);
+          const zoneSeats = ordered.slice(start, start + count);
           seatArea.style.setProperty("--seat-columns", Math.max(1, section.columns));
 
           zoneSeats.forEach((chair) => {
             const button = document.createElement("button");
             button.type = "button";
             button.className = `seat ${chair.status}`;
+            button.draggable = editing && chair.status !== "reserved";
+            if (button.draggable) {
+              button.addEventListener("dragstart", (event) => {
+                event.dataTransfer.setData("text/plain", String(chair.number));
+                event.dataTransfer.effectAllowed = "move";
+                button.classList.add("dragging");
+              });
+              button.addEventListener("dragend", () => button.classList.remove("dragging"));
+              button.addEventListener("dragover", (event) => event.preventDefault());
+              button.addEventListener("drop", (event) => {
+                event.preventDefault();
+                const from = state.chairs.find((item) => item.number === Number(event.dataTransfer.getData("text/plain")));
+                const to = state.chairs.find((item) => item.number === chair.number);
+                if (!from || !to || from.status === "reserved" || to.status === "reserved") return;
+                if (getChairLocation(from.number, state.sections)?.section !== getChairLocation(to.number, state.sections)?.section) return;
+                [from.position, to.position] = [to.position, from.position];
+                saveState();
+                render();
+              });
+            }
             const numberLabel = document.createElement("span");
             numberLabel.textContent = String(chair.number).padStart(2, "0");
             button.append(numberLabel);
@@ -659,9 +682,39 @@
           const summary = document.createElement("p");
           summary.className = "section-total";
           summary.textContent = `${seats} chair${seats === 1 ? "" : "s"}`;
-          card.append(title, fields, summary);
+          const addRow = document.createElement("button");
+          addRow.type = "button";
+          addRow.className = "save-button add-row";
+          addRow.textContent = section.columns ? "Add row of chairs" : "Add chairs";
+          addRow.disabled = state.capacity + Math.max(1, section.columns) > 350 || (section.columns > 0 && section.rows >= 12);
+          addRow.addEventListener("click", () => addSectionRow(section.id));
+          card.append(title, fields, summary, addRow);
           controls.append(card);
         });
+      }
+
+      function addSectionRow(sectionId) {
+        const index = state.sections.findIndex((section) => section.id === sectionId);
+        const section = state.sections[index];
+        if (!section || state.capacity + Math.max(1, section.columns) > 350) {
+          showToast("The seat map can hold up to 350 chairs.", true);
+          return;
+        }
+        const addedColumns = Math.max(1, section.columns);
+        const insertAt = state.sections.slice(0, index + 1).reduce((total, item) => total + item.rows * item.columns, 0);
+        const newNumber = state.capacity + addedColumns;
+        state.chairs.forEach((chair) => { if (chair.position > insertAt) chair.position += addedColumns; });
+        for (let offset = 1; offset <= addedColumns; offset++) {
+          state.chairs.push({ number: state.capacity + offset, position: insertAt + offset, status: "available", name: "" });
+        }
+        if (!section.columns) { section.rows = 1; section.columns = addedColumns; }
+        else section.rows += 1;
+        state.capacity += addedColumns;
+        state.maximum = Math.min(state.maximum, state.capacity);
+        normalizeChairs();
+        saveState();
+        render();
+        showToast(`Added ${addedColumns} chair${addedColumns === 1 ? "" : "s"} to Section ${sectionId}.`);
       }
 
       function createSectionInput(section, dimension) {
@@ -739,8 +792,9 @@
         let start = 1;
         for (const section of sections) {
           const count = section.rows * section.columns;
-          if (number >= start && number < start + count) {
-            const offset = number - start;
+          const chair = state.chairs.find((item) => item.number === number);
+          if (chair && chair.position >= start && chair.position < start + count) {
+            const offset = chair.position - start;
             return { section: section.id, row: Math.floor(offset / section.columns), column: offset % section.columns };
           }
           start += count;
@@ -755,9 +809,9 @@
         for (const section of state.sections) {
           for (let row = 0; row < section.rows; row++) {
             for (let column = 0; column <= section.columns - quantity; column++) {
-              const firstNumber = sectionStart + row * section.columns + column;
+              const firstPosition = sectionStart + row * section.columns + column;
               const group = Array.from({ length: quantity }, (_, offset) =>
-                state.chairs.find((chair) => chair.number === firstNumber + offset)
+                state.chairs.find((chair) => chair.position === firstPosition + offset)
               );
               if (group.length === quantity) candidates.push(group);
             }
